@@ -127,9 +127,8 @@ class SdkTransport:
             from openshell import SandboxClient, TlsConfig
         except ImportError as exc:  # pragma: no cover - only without the SDK installed
             raise RuntimeError(
-                "inspect-openshell-k8s-sandbox needs the OpenShell Python SDK. It is not on "
-                "PyPI; install it from a checkout or release of https://github.com/NVIDIA/OpenShell "
-                "(for example `uv pip install <openshell-checkout>`), then re-run."
+                "inspect-openshell-k8s-sandbox needs the OpenShell Python SDK: "
+                "`pip install openshell` (0.1.9+, Python 3.11+)."
             ) from exc
 
         key = (self.endpoint, self.gateway, self.tls_ca, self.tls_cert, self.tls_key)

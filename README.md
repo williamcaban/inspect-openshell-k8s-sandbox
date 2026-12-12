@@ -18,22 +18,19 @@ focused, and adds the two config keys the Kubernetes driver needs
 
 ## Status
 
-0.1.0, alpha. Verified against OpenShell 0.1.9 (gateway, Kubernetes driver,
-OpenShift 4.22, OVN-Kubernetes): smoke run and one mock-model Inspect eval pass.
-OpenShell's Python SDK is not on PyPI, so it must be installed from a checkout or
-release of the OpenShell repository (see below).
+0.1.0, alpha. Verified against OpenShell 0.1.11 and 0.1.12 (gateway, Kubernetes
+driver, OpenShift 4.22, OVN-Kubernetes): smoke run and one mock-model Inspect eval pass.
 
 ## Install
 
 ```bash
-# 1. The OpenShell Python SDK (not on PyPI). From a checkout of NVIDIA/OpenShell:
-SETUPTOOLS_SCM_PRETEND_VERSION_FOR_OPENSHELL=0.1.9 uv pip install .
-
-# 2. This provider, into the venv that runs inspect:
 uv pip install inspect-openshell-k8s-sandbox
 # or, from a checkout of this repo:
 uv pip install -e .
 ```
+
+The OpenShell Python SDK (`openshell` on PyPI, 0.1.12+, Python 3.11+) is installed
+automatically as a dependency.
 
 The gateway connection works one of two ways:
 

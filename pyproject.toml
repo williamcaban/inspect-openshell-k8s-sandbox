@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0 AND MIT" }
 authors = [{ name = "William Caban" }]
-dependencies = ["inspect-ai>=0.3.236", "pyyaml>=6.0"]
+dependencies = ["inspect-ai>=0.3.236", "pyyaml>=6.0", "openshell>=0.1.9; python_version >= '3.11'"]
 keywords = ["inspect-ai", "openshell", "kubernetes", "openshift", "sandbox", "evals", "agents"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -25,10 +25,6 @@ Repository = "https://github.com/williamcaban/inspect-openshell-k8s-sandbox"
 Issues = "https://github.com/williamcaban/inspect-openshell-k8s-sandbox/issues"
 
 [project.optional-dependencies]
-# The OpenShell Python SDK is not published on PyPI. Install it from a checkout
-# or release of https://github.com/NVIDIA/OpenShell (the `python/` tree ships in
-# the repo and `uv pip install .` works), then install this package normally.
-# Python 3.11+ is required for the SDK.
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
 
 # Inspect discovers sandbox providers through this entry point group. Importing

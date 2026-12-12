@@ -1,3 +1,6 @@
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: Apache-2.0
+
 """Policy YAML -> SandboxPolicy conversion tests (needs the openshell SDK)."""
 
 from __future__ import annotations

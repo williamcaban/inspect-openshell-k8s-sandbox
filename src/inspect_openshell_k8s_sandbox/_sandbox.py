@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Retnan Daser
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: MIT
+
 """Inspect sandbox provider for OpenShell's Kubernetes compute driver.
 
 One sandbox per Inspect sample, created through an OpenShell gateway over gRPC

@@ -122,6 +122,15 @@ Issues and PRs welcome. `uv pip install -e '.[dev]'`, then `pytest`.
 
 ## License
 
-MIT. Portions are derived from
+Apache-2.0, except the files derived from
 [`inspect-openshell-sandbox`](https://github.com/32bitsret/inspect-openshell-sandbox)
-(MIT, Copyright (c) 2026 Retnan Daser), restructured for the SDK-only Kubernetes path.
+(MIT, Copyright (c) 2026 Retnan Daser), which remain MIT:
+
+| File | License |
+|---|---|
+| `src/inspect_openshell_k8s_sandbox/_sandbox.py` | MIT |
+| `src/inspect_openshell_k8s_sandbox/_transport.py` | MIT |
+| `src/inspect_openshell_k8s_sandbox/_policy.py` | MIT |
+| everything else | Apache-2.0 (`LICENSE`), MIT for the derived files (`LICENSE-MIT`) |
+
+Derived files carry SPDX headers naming both copyrights.

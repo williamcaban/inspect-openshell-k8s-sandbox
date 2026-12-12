@@ -1,3 +1,6 @@
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: Apache-2.0
+
 """Smoke run of the provider against a real OpenShell gateway.
 
 Creates one sandbox, runs probes, writes/reads a >1 MiB file (chunked

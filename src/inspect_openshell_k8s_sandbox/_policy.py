@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Retnan Daser
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: MIT
+
 """Load an OpenShell policy YAML file as the protobuf message the gateway takes.
 
 The CLI reads a policy YAML file and sends the gateway a ``SandboxPolicy``

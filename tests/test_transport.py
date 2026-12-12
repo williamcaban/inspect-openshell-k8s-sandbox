@@ -1,3 +1,6 @@
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: Apache-2.0
+
 """SdkTransport behaviour with a fake SDK client (no gateway)."""
 
 from __future__ import annotations

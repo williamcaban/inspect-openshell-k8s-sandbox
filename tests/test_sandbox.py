@@ -1,3 +1,6 @@
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: Apache-2.0
+
 """Provider behaviour with a fake transport: lifecycle, exec, files."""
 
 from __future__ import annotations

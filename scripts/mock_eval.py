@@ -1,3 +1,6 @@
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: Apache-2.0
+
 """Mock-model Inspect eval proving the provider end to end.
 
 A custom solver runs `echo <marker>` inside the sandbox and sets the model

@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Retnan Daser
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: MIT
+
 """How the provider talks to an OpenShell gateway.
 
 This package targets the Kubernetes compute driver of OpenShell (tested on

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 William Caban
+# SPDX-License-Identifier: Apache-2.0
+
 """Shared fakes: no gateway, no network, no openshell SDK required."""
 
 from __future__ import annotations

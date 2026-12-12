@@ -1,0 +1,156 @@
+"""SdkTransport behaviour with a fake SDK client (no gateway)."""
+
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+import inspect_openshell_k8s_sandbox._transport as transport_mod
+from inspect_openshell_k8s_sandbox._transport import SdkTransport, _struct_from
+
+openshell = pytest.importorskip("openshell", reason="openshell SDK not installed")
+
+from openshell._proto import openshell_pb2  # noqa: E402
+
+
+class FakeClient:
+    def __init__(self):
+        self.created_specs = []
+        self.created_labels = []
+        self.exec_calls = []
+        self.delete_calls = []
+        self.wait_deleted_calls = []
+        self.exec_result = SimpleNamespace(exit_code=0, stdout="ok", stderr="")
+        self.create_error: Exception | None = None
+        self._closed = False
+
+    def health(self):
+        return SimpleNamespace(version="0.1.12")
+
+    def create(self, *, workspace, name, spec=None, labels=None, **kwargs):
+        if self.create_error:
+            raise self.create_error
+        self.created_specs.append(spec)
+        self.created_labels.append(labels)
+        return SimpleNamespace(id="sandbox-id-123")
+
+    def wait_ready(self, name, *, workspace, timeout_seconds):
+        return SimpleNamespace(id="sandbox-id-123")
+
+    def exec(self, name, command, *, workspace, env=None, stdin=None, timeout_seconds=None, no_login_shell=False):
+        self.exec_calls.append(
+            {
+                "name": name,
+                "command": command,
+                "workspace": workspace,
+                "env": env,
+                "stdin": stdin,
+                "timeout_seconds": timeout_seconds,
+                "no_login_shell": no_login_shell,
+            }
+        )
+        return self.exec_result
+
+    def delete(self, name, *, workspace, allow_missing=False):
+        self.delete_calls.append((name, allow_missing))
+        return SimpleNamespace(sandbox_id="sandbox-id-123")
+
+    def wait_deleted(self, name, *, workspace, timeout_seconds, expected_sandbox_id):
+        self.wait_deleted_calls.append((name, expected_sandbox_id))
+
+    def close(self):
+        self._closed = True
+
+
+@pytest.fixture
+def fake_client(monkeypatch):
+    client = FakeClient()
+    monkeypatch.setattr(transport_mod, "_clients", {})
+    monkeypatch.setattr(SdkTransport, "_client", lambda self: client)
+    return client
+
+
+def test_struct_from_stringifies_quantities():
+    struct = _struct_from({"requests": {"cpu": 2, "memory": "3Gi"}, "limits": {"cpu": "2"}})
+    assert struct.fields["requests"].struct_value.fields["cpu"].string_value == "2"
+    assert struct.fields["requests"].struct_value.fields["memory"].string_value == "3Gi"
+    assert struct.fields["limits"].struct_value.fields["cpu"].string_value == "2"
+
+
+def test_create_builds_template_with_k8s_keys(fake_client):
+    t = SdkTransport(
+        runtime_class="kata",
+        resources={"requests": {"cpu": 2, "memory": "3Gi"}, "limits": {"cpu": 2, "memory": "3Gi"}},
+        environment={"HF_HUB_OFFLINE": "1"},
+        workspace="team-a",
+    )
+    asyncio.run(t.create("insp-abc123", "python:3.12-slim", None))
+    spec = fake_client.created_specs[0]
+    assert spec.template.image == "python:3.12-slim"
+    assert spec.template.runtime_class_name == "kata"
+    assert spec.template.resources.fields["requests"].struct_value.fields["cpu"].string_value == "2"
+    assert dict(spec.environment) == {"HF_HUB_OFFLINE": "1"}
+    # managed label lets ops find and clean up leaked sandboxes
+    assert fake_client.created_labels[0] == {"inspect-openshell-k8s-sandbox": "1"}
+
+
+def test_create_without_k8s_keys_leaves_them_unset(fake_client):
+    t = SdkTransport()
+    asyncio.run(t.create("insp-abc123", "python:3.12-slim", None))
+    spec = fake_client.created_specs[0]
+    assert spec.template.runtime_class_name == ""
+    assert not spec.template.HasField("resources") or len(spec.template.resources.fields) == 0
+
+
+def test_create_maps_runtime_class_admission_error(fake_client):
+    fake_client.create_error = RuntimeError(
+        "RuntimeClass 'kata': external resource not admitted by required labels"
+    )
+    t = SdkTransport(runtime_class="kata")
+    with pytest.raises(RuntimeError, match="kubectl label runtimeclass kata"):
+        asyncio.run(t.create("insp-abc123", "python:3.12-slim", None))
+
+
+def test_exec_uses_max_exec_seconds_when_no_timeout(fake_client):
+    t = SdkTransport(max_exec_seconds=120)
+    asyncio.run(t.exec("sb", ["bash", "-c", "true"], stdin=None, env={"A": "b"}, timeout=None))
+    call = fake_client.exec_calls[0]
+    assert call["timeout_seconds"] == 120
+    assert call["no_login_shell"] is True
+    assert call["env"] == {"A": "b"}
+
+
+def test_exec_exit_124_after_limit_is_a_timeout(fake_client):
+    class SlowClient(FakeClient):
+        def exec(self, *a, **kwargs):
+            self.exec_calls.append(kwargs)
+            import time
+
+            time.sleep(0.05)
+            return SimpleNamespace(exit_code=124, stdout="", stderr="")
+
+    client = SlowClient()
+    import inspect_openshell_k8s_sandbox._transport as m
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(m.SdkTransport, "_client", lambda self: client)
+        t = m.SdkTransport(max_exec_seconds=1)
+        with pytest.raises(TimeoutError):
+            asyncio.run(t.exec("sb", ["sleep", "100"], stdin=None, env=None, timeout=0))
+
+
+def test_exec_exit_124_early_is_a_real_result(fake_client):
+    fake_client.exec_result = SimpleNamespace(exit_code=124, stdout="", stderr="")
+    t = SdkTransport(max_exec_seconds=3600)
+    result = asyncio.run(t.exec("sb", ["bash", "-c", "exit 124"], stdin=None, env=None, timeout=None))
+    assert result.returncode == 124
+    assert result.success is False
+
+
+def test_delete_waits_for_the_sandbox_to_be_gone(fake_client):
+    t = SdkTransport()
+    asyncio.run(t.delete("insp-abc123"))
+    assert fake_client.delete_calls == [("insp-abc123", True)]
+    assert fake_client.wait_deleted_calls == [("insp-abc123", "sandbox-id-123")]

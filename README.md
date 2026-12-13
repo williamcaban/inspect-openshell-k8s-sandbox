@@ -32,13 +32,17 @@ uv pip install -e .
 The OpenShell Python SDK (`openshell` on PyPI, 0.1.12+, Python 3.11+) is installed
 automatically as a dependency.
 
-The gateway connection works one of two ways:
+The gateway connection works one of three ways:
 
 - **Registered gateway** (laptop/host): `openshell gateway add <url> --name <name>`,
   then set `gateway: <name>` or rely on the active gateway. Credentials come from
   `~/.config/openshell/gateways/<name>` (mTLS bundle or OIDC as registered).
 - **Direct endpoint** (inside a pod): set `endpoint: host:port` and `tls:` with the
   mTLS files, as below. No `openshell` binary and no registered gateway are needed.
+- **Env-var endpoint** (in-cluster, no config file): set `OPENSHELL_K8S_ENDPOINT`
+  (`host:port`) plus `OPENSHELL_K8S_TLS_CA`, `OPENSHELL_K8S_TLS_CERT` and
+  `OPENSHELL_K8S_TLS_KEY` (e.g. from a mounted Secret). This wins over a registered
+  gateway and is the recommended shape for eval-hub adapter pods.
 
 ## Config
 

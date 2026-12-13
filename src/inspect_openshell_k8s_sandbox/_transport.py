@@ -28,6 +28,7 @@ cluster operator must set on the RuntimeClass.
 from __future__ import annotations
 
 import asyncio
+import os
 import atexit
 import logging
 import math
@@ -140,16 +141,33 @@ class SdkTransport:
                 "`pip install openshell` (0.1.9+, Python 3.11+)."
             ) from exc
 
-        key = (self.endpoint, self.gateway, self.tls_ca, self.tls_cert, self.tls_key)
+        # Env-var override for direct connections, e.g. in-cluster runs where no
+        # gateway was registered: OPENSHELL_K8S_ENDPOINT (host:port) plus the mTLS
+        # files OPENSHELL_K8S_TLS_CA, OPENSHELL_K8S_TLS_CERT, OPENSHELL_K8S_TLS_KEY
+        # (the CA may contain the public root for passthrough Routes; see README).
+        endpoint = self.endpoint or os.environ.get("OPENSHELL_K8S_ENDPOINT")
+        env_ca, env_cert, env_key = (os.environ.get(k) for k in (
+            "OPENSHELL_K8S_TLS_CA", "OPENSHELL_K8S_TLS_CERT", "OPENSHELL_K8S_TLS_KEY"))
+        if endpoint and not self.endpoint and any((env_ca, env_cert, env_key)):
+            if not all((env_ca, env_cert, env_key)):
+                raise ValueError(
+                    "OPENSHELL_K8S_ENDPOINT with TLS needs all of OPENSHELL_K8S_TLS_CA, "
+                    "OPENSHELL_K8S_TLS_CERT, OPENSHELL_K8S_TLS_KEY"
+                )
+            tls_ca, tls_cert, tls_key = env_ca, env_cert, env_key
+        else:
+            tls_ca, tls_cert, tls_key = self.tls_ca, self.tls_cert, self.tls_key
+
+        key = (endpoint, self.gateway, tls_ca, tls_cert, tls_key)
 
         def build() -> Any:
-            if self.endpoint:
+            if endpoint:
                 tls = None
-                if self.tls_ca or self.tls_cert or self.tls_key:
-                    if not (self.tls_ca and self.tls_cert and self.tls_key):
+                if tls_ca or tls_cert or tls_key:
+                    if not (tls_ca and tls_cert and tls_key):
                         raise ValueError("tls needs ca, cert and key together")
-                    tls = TlsConfig(ca_path=Path(self.tls_ca), cert_path=Path(self.tls_cert), key_path=Path(self.tls_key))
-                return SandboxClient(self.endpoint, tls=tls, timeout=120)
+                    tls = TlsConfig(ca_path=Path(tls_ca), cert_path=Path(tls_cert), key_path=Path(tls_key))
+                return SandboxClient(endpoint, tls=tls, timeout=120)
             return SandboxClient.from_active_cluster(cluster=self.gateway, timeout=120)
 
         return _sdk_client(key, build)

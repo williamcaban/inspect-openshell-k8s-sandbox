@@ -157,3 +157,55 @@ def test_delete_waits_for_the_sandbox_to_be_gone(fake_client):
     asyncio.run(t.delete("insp-abc123"))
     assert fake_client.delete_calls == [("insp-abc123", True)]
     assert fake_client.wait_deleted_calls == [("insp-abc123", "sandbox-id-123")]
+
+
+def test_env_var_endpoint_and_tls_override(monkeypatch, tmp_path):
+    import inspect_openshell_k8s_sandbox._transport as transport_mod
+
+    captured = {}
+
+    class FakeTlsConfig:
+        def __init__(self, ca_path, cert_path, key_path):
+            captured["tls"] = (str(ca_path), str(cert_path), str(key_path))
+
+    class FakeClient:
+        def __init__(self, endpoint, tls=None, timeout=None):
+            captured["endpoint"] = endpoint
+            captured["tls_obj"] = tls
+            captured["timeout"] = timeout
+
+        def close(self):
+            pass
+
+    import openshell as sdk
+
+    monkeypatch.setattr(sdk, "SandboxClient", FakeClient)
+    monkeypatch.setattr(sdk, "TlsConfig", FakeTlsConfig)
+    monkeypatch.setattr(transport_mod, "_clients", {})
+
+    ca = tmp_path / "ca.crt"; ca.write_text("x")
+    cert = tmp_path / "tls.crt"; cert.write_text("x")
+    key = tmp_path / "tls.key"; key.write_text("x")
+    monkeypatch.setenv("OPENSHELL_K8S_ENDPOINT", "gateway.example.svc:8080")
+    monkeypatch.setenv("OPENSHELL_K8S_TLS_CA", str(ca))
+    monkeypatch.setenv("OPENSHELL_K8S_TLS_CERT", str(cert))
+    monkeypatch.setenv("OPENSHELL_K8S_TLS_KEY", str(key))
+
+    transport = transport_mod.SdkTransport()
+    transport._client()
+    assert captured["endpoint"] == "gateway.example.svc:8080"
+    assert captured["tls"] == (str(ca), str(cert), str(key))
+
+
+def test_env_var_endpoint_requires_all_tls_files(monkeypatch):
+    import inspect_openshell_k8s_sandbox._transport as transport_mod
+
+    monkeypatch.setattr(transport_mod, "_clients", {})
+    monkeypatch.setenv("OPENSHELL_K8S_ENDPOINT", "gateway.example.svc:8080")
+    monkeypatch.setenv("OPENSHELL_K8S_TLS_CA", "/tmp/only-ca.crt")
+    monkeypatch.delenv("OPENSHELL_K8S_TLS_CERT", raising=False)
+    monkeypatch.delenv("OPENSHELL_K8S_TLS_KEY", raising=False)
+
+    transport = transport_mod.SdkTransport()
+    with pytest.raises(ValueError, match="TLS"):
+        transport._client()

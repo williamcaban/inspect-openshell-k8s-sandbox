@@ -218,6 +218,13 @@ class OpenShellK8sSandboxEnvironment(SandboxEnvironment):
         return 4  # sandbox creation schedules a pod; tune per cluster
 
     @classmethod
+    def config_deserialize(cls, config: dict) -> "ComposeConfig":  # noqa: F821
+        """Deserialize a ComposeConfig dict (Harbor samples) from logs."""
+        from inspect_ai.util._sandbox.compose import ComposeConfig
+
+        return ComposeConfig.model_validate(config)
+
+    @classmethod
     async def task_init(cls, task_name: str, config: str | None) -> None:
         cfg = _resolve_config(config)
         await cfg.transport().task_init()

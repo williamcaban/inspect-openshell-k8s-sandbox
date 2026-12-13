@@ -1,0 +1,44 @@
+name: publish
+
+# Publishes the package to PyPI with trusted publishing (OIDC). No token is
+# stored anywhere. Triggered when a GitHub Release is published, or manually
+# via workflow_dispatch.
+#
+# Requires a one-time setup on pypi.org (Account settings -> Publishing ->
+# pending publisher): project inspect-openshell-k8s-sandbox, owner williamcaban,
+# repository inspect-openshell-k8s-sandbox, workflow filename workflow.yml,
+# environment name pypi.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build sdist and wheel
+        run: uv build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/inspect-openshell-k8s-sandbox
+    permissions:
+      id-token: write # OIDC token for trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

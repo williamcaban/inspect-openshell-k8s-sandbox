@@ -20,5 +20,4 @@ jobs:
           uv pip install -e '.[dev]'
       - name: Run tests
         run: uv run pytest -q
-        # The openshell SDK is not on PyPI; unit tests fake the client and the
-        # policy tests skip without it.
+        # Unit tests fake the gateway client; no OpenShell cluster needed.

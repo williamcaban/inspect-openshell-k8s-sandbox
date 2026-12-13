@@ -79,12 +79,18 @@ def _normalise(descriptor: Any, obj: Any) -> Any:
 
 def load_policy(path: str | Path) -> Any:
     """Return the ``SandboxPolicy`` message for the policy YAML file at ``path``."""
+    data = yaml.safe_load(Path(path).read_text()) or {}
+    return policy_message(data, source=str(path))
+
+
+def policy_message(data: dict[str, Any], source: str = "<dict>") -> Any:
+    """Return the ``SandboxPolicy`` message for an already-parsed policy mapping."""
     from google.protobuf import json_format
     from openshell._proto import sandbox_pb2
 
-    data = yaml.safe_load(Path(path).read_text()) or {}
     if not isinstance(data, dict):
-        raise ValueError(f"policy file {path} must contain a mapping at the top level")
+        raise ValueError(f"policy {source} must contain a mapping at the top level")
+    data = dict(data)
     for old, new in _TOP_LEVEL_RENAMES.items():
         if old in data:
             data[new] = data.pop(old)
@@ -96,7 +102,7 @@ def load_policy(path: str | Path) -> Any:
         )
     except json_format.ParseError as exc:
         raise ValueError(
-            f"policy file {path} cannot be converted to a SandboxPolicy message: {exc}. "
+            f"policy {source} cannot be converted to a SandboxPolicy message: {exc}. "
             "If the file uses something this converter cannot express, "
             "run the eval with the OpenShell CLI (`openshell sandbox create --policy`) instead."
         ) from exc

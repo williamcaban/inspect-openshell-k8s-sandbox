@@ -11,6 +11,10 @@ everything the agent does, including the scorer's reads. No OpenShell CLI,
 Docker or cluster credentials are needed on the eval host; the gateway owns the
 namespace and the sandbox pods.
 
+Also accepts Inspect's compose sandboxes (ComposeConfig) — e.g. tasks from
+inspect-harbor — and bridges them to the same sandbox specification; see the
+README section "Harbor tasks".
+
 Config (``openshell-k8s.yaml`` beside the task file, all keys optional):
 
     image: python:3.12-slim   # OCI image the gateway creates the sandbox from.
@@ -63,9 +67,40 @@ from inspect_ai.util import (
     sandboxenv,
 )
 
+from ._compose import from_compose, is_compose
 from ._transport import SdkTransport
 
 __all__ = ["OpenShellK8sConfig", "OpenShellK8sSandboxEnvironment"]
+
+
+def _validate_policy(policy):
+    """Eagerly validate a policy path; trust prebuilt messages."""
+    if isinstance(policy, (str, os.PathLike)):
+        policy_path = Path(policy)
+        if not policy_path.exists():
+            raise FileNotFoundError(f"policy file not found: {policy}")
+        from ._policy import load_policy
+
+        load_policy(policy_path)
+        return
+    # SandboxPolicy message (or anything the transport accepts): force a
+    # validation pass through the converter would need a path; for messages we
+    # trust the producer (from_compose builds them via policy_message).
+    return None
+
+
+def _resolve_config(config):
+    """Config may be a path (YAML) or an Inspect ComposeConfig (Harbor)."""
+    if config is None or isinstance(config, (str, os.PathLike)):
+        return OpenShellK8sConfig.load(config)
+    if is_compose(config):
+        return from_compose(config)
+    raise ValueError(
+        f"unsupported sandbox config {type(config).__name__!r}: "
+        "expected a path to openshell-k8s.yaml or an Inspect ComposeConfig "
+        "(as produced by inspect-harbor)"
+    )
+
 
 _CONFIG_KEYS = {
     "image",
@@ -88,7 +123,7 @@ _CLI_ONLY_KEYS = {"create_args", "exec_args"}
 class OpenShellK8sConfig:
     image: str = "python:3.12-slim"
     workdir: str = "/sandbox"
-    policy: str | None = None
+    policy: object | None = None  # path (str/Path) or SandboxPolicy message
     gateway: str | None = None
     workspace: str | None = None
     endpoint: str | None = None
@@ -184,21 +219,16 @@ class OpenShellK8sSandboxEnvironment(SandboxEnvironment):
 
     @classmethod
     async def task_init(cls, task_name: str, config: str | None) -> None:
-        cfg = OpenShellK8sConfig.load(config)
+        cfg = _resolve_config(config)
         await cfg.transport().task_init()
         if cfg.policy:
-            policy_path = Path(cfg.policy)
-            if not policy_path.exists():
-                raise FileNotFoundError(f"policy file not found: {cfg.policy}")
-            from ._policy import load_policy
-
-            load_policy(cfg.policy)  # fail now, not on the first sample
+            _validate_policy(cfg.policy)  # fail now, not on the first sample
 
     @classmethod
     async def sample_init(
         cls, task_name: str, config: str | None, metadata: dict[str, str]
     ) -> dict[str, SandboxEnvironment]:
-        cfg = OpenShellK8sConfig.load(config)
+        cfg = _resolve_config(config)
         transport = cfg.transport()
         # The gateway caps sandbox names; "insp-" + 12 hex stays well under it.
         name = f"insp-{uuid.uuid4().hex[:12]}"

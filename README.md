@@ -105,6 +105,36 @@ def example():
 
 Or from the CLI: `inspect eval my_task.py --sandbox openshell-k8s --model ...`.
 
+## Harbor tasks (inspect-harbor)
+
+`inspect-harbor` delivers every sample as a `ComposeConfig` sandbox spec, built
+from the task's `environment/` (Dockerfile or docker-compose.yaml). This
+provider accepts that spec directly (single-service, prebuilt images only):
+
+```bash
+inspect eval inspect_harbor/terminal_bench_2 -T sandbox_env_name=openshell-k8s --model mockllm/model
+```
+
+Rules and caveats (enforced in code, not documentation):
+
+- single service per sandbox — multi-service tasks (sidecars, e.g. workspace-plus
+  with a browser) are rejected with the service names;
+- the service must reference a **prebuilt image** (`environment.docker_image`);
+  `build:` is rejected — this provider cannot build images. Mirror task images
+  to a registry the cluster nodes can pull;
+- `network_mode: none` runs with a deny-all-egress policy generated in code
+  (no `network_policies` key at all);
+- `network_mode: bridge` (the Harbor default for `allow_internet` tasks) fails
+  **closed** unless you set `OPENSHELL_K8S_POLICY=<policy.yaml>` with the
+  allowlist the task needs. OpenShell has no open-internet mode, and this
+  provider will not grant one implicitly. For Terminal-Bench tasks the
+  verifier typically needs `pypi.org` and `files.pythonhosted.org` (and
+  `github.com`/`release-assets.githubusercontent.com` if `uv` must download a
+  CPython); `archive.ubuntu.com` cannot be used anyway because sandboxed
+  agents are not root;
+- `command` (`tail -f /dev/null`) is ignored — execs are per-call;
+- `cpus` / `mem_limit` become the sandbox's Kubernetes requests and limits.
+
 ## Contents
 
 - `src/inspect_openshell_k8s_sandbox/_sandbox.py` — the Inspect provider (`@sandboxenv("openshell-k8s")`)

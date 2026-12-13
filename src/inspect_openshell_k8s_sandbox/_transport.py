@@ -89,6 +89,15 @@ def _sdk_client(key: tuple[Any, ...], build: Any) -> Any:
         return client
 
 
+def _sandbox_policy(policy: Any) -> Any:
+    """Resolve a policy argument: a YAML path, or a prebuilt SandboxPolicy message."""
+    from ._policy import load_policy
+
+    if isinstance(policy, (str, Path)):
+        return load_policy(policy)
+    return policy
+
+
 def _wrap_create_error(exc: Exception, runtime_class: str | None) -> RuntimeError:
     message = str(exc)
     if runtime_class and "not admitted" in message:
@@ -162,8 +171,6 @@ class SdkTransport:
     def _spec(self, image: str, policy: str | None) -> Any:
         from openshell._proto import openshell_pb2
 
-        from ._policy import load_policy
-
         template = openshell_pb2.SandboxTemplate(image=image)
         if self.runtime_class:
             template.runtime_class_name = self.runtime_class
@@ -172,8 +179,8 @@ class SdkTransport:
         spec = openshell_pb2.SandboxSpec(template=template)
         if self.environment:
             spec.environment.update({str(k): str(v) for k, v in self.environment.items()})
-        if policy:
-            spec.policy.CopyFrom(load_policy(policy))
+        if policy is not None:
+            spec.policy.CopyFrom(_sandbox_policy(policy))
         return spec
 
     async def create(self, name: str, image: str, policy: str | None) -> None:

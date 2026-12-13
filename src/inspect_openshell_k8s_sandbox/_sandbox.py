@@ -17,7 +17,7 @@ README section "Harbor tasks".
 
 Config (``openshell-k8s.yaml`` beside the task file, all keys optional):
 
-    image: python:3.12-slim   # OCI image the gateway creates the sandbox from.
+    image: registry.access.redhat.com/ubi9/python-312:latest   # OCI image the gateway creates the sandbox from.
                               # Must be pullable by the cluster's nodes (mirror it
                               # to the cluster registry if it is not).
     workdir: /sandbox         # where sample files land and where exec runs.
@@ -128,7 +128,7 @@ _CLI_ONLY_KEYS = {"create_args", "exec_args"}
 
 @dataclass
 class OpenShellK8sConfig:
-    image: str = "python:3.12-slim"
+    image: str = "registry.access.redhat.com/ubi9/python-312:latest"
     workdir: str = "/sandbox"
     policy: object | None = None  # path (str/Path) or SandboxPolicy message
     gateway: str | None = None

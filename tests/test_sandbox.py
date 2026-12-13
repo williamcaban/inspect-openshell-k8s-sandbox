@@ -19,7 +19,7 @@ from inspect_openshell_k8s_sandbox import (
 
 def test_default_config():
     cfg = OpenShellK8sConfig()
-    assert cfg.image == "python:3.12-slim"
+    assert cfg.image == "registry.access.redhat.com/ubi9/python-312:latest"
     assert cfg.workdir == "/sandbox"
     assert cfg.max_exec_seconds == 3600
     assert cfg.hide_env == ["OPENSHELL_SANDBOX"]
@@ -27,7 +27,7 @@ def test_default_config():
 
 def test_load_rejects_unknown_keys(tmp_path):
     path = tmp_path / "openshell-k8s.yaml"
-    path.write_text("imag: python:3.12-slim\n")
+    path.write_text("imag: registry.access.redhat.com/ubi9/python-312:latest\n")
     with pytest.raises(ValueError, match="unknown keys"):
         OpenShellK8sConfig.load(str(path))
 
@@ -81,7 +81,7 @@ def test_sample_init_creates_and_returns_default_env(fake_transport):
 
     (name, image, policy), = fake_transport.created
     assert name.startswith("insp-") and len(name) == len("insp-") + 12
-    assert image == "python:3.12-slim"
+    assert image == "registry.access.redhat.com/ubi9/python-312:latest"
     assert list(envs) == ["default"]
 
 

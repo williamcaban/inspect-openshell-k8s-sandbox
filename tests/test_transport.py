@@ -89,9 +89,9 @@ def test_create_builds_template_with_k8s_keys(fake_client):
         environment={"HF_HUB_OFFLINE": "1"},
         workspace="team-a",
     )
-    asyncio.run(t.create("insp-abc123", "python:3.12-slim", None))
+    asyncio.run(t.create("insp-abc123", "registry.access.redhat.com/ubi9/python-312:latest", None))
     spec = fake_client.created_specs[0]
-    assert spec.template.image == "python:3.12-slim"
+    assert spec.template.image == "registry.access.redhat.com/ubi9/python-312:latest"
     assert spec.template.runtime_class_name == "kata"
     assert spec.template.resources.fields["requests"].struct_value.fields["cpu"].string_value == "2"
     assert dict(spec.environment) == {"HF_HUB_OFFLINE": "1"}
@@ -101,7 +101,7 @@ def test_create_builds_template_with_k8s_keys(fake_client):
 
 def test_create_without_k8s_keys_leaves_them_unset(fake_client):
     t = SdkTransport()
-    asyncio.run(t.create("insp-abc123", "python:3.12-slim", None))
+    asyncio.run(t.create("insp-abc123", "registry.access.redhat.com/ubi9/python-312:latest", None))
     spec = fake_client.created_specs[0]
     assert spec.template.runtime_class_name == ""
     assert not spec.template.HasField("resources") or len(spec.template.resources.fields) == 0
@@ -113,7 +113,7 @@ def test_create_maps_runtime_class_admission_error(fake_client):
     )
     t = SdkTransport(runtime_class="kata")
     with pytest.raises(RuntimeError, match="kubectl label runtimeclass kata"):
-        asyncio.run(t.create("insp-abc123", "python:3.12-slim", None))
+        asyncio.run(t.create("insp-abc123", "registry.access.redhat.com/ubi9/python-312:latest", None))
 
 
 def test_exec_uses_max_exec_seconds_when_no_timeout(fake_client):

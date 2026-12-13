@@ -125,7 +125,7 @@ def main() -> None:
     parser.add_argument("--ca", help="CA certificate path (with --endpoint)")
     parser.add_argument("--cert", help="client certificate path (with --endpoint)")
     parser.add_argument("--key", help="client key path (with --endpoint)")
-    parser.add_argument("--image", default="python:3.12-slim")
+    parser.add_argument("--image", default="registry.access.redhat.com/ubi9/python-312:latest")
     parser.add_argument("--policy", help="policy YAML to attach to the sandbox")
     parser.add_argument("--runtime-class", dest="runtime_class", help="kubernetes RuntimeClass (e.g. kata)")
     args = parser.parse_args()

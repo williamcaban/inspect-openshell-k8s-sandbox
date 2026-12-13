@@ -140,4 +140,4 @@ def test_environment_list_passthrough():
 def test_compose_override_still_uses_yaml(tmp_path):
     # A plain YAML path keeps the non-Harbor flow intact.
     cfg = OpenShellK8sConfig.load(None)
-    assert cfg.image == "python:3.12-slim"
+    assert cfg.image == "registry.access.redhat.com/ubi9/python-312:latest"

@@ -1,6 +1,6 @@
 # Example: sandbox pod on the Kubernetes driver with Kata, prebuilt image.
 # Copy to openshell-k8s.yaml next to your task file and edit.
-image: python:3.12-slim
+image: registry.access.redhat.com/ubi9/python-312:latest
 workdir: /sandbox
 # policy: policy.yaml          # optional; image's baked-in policy applies without it
 # gateway: wbos                # registered gateway; default is the active gateway

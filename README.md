@@ -18,7 +18,7 @@ focused, and adds the two config keys the Kubernetes driver needs
 
 ## Status
 
-0.2.0, alpha. Verified against OpenShell 0.1.11 and 0.1.12 (gateway, Kubernetes
+0.2.1, alpha. Verified against OpenShell 0.1.11 and 0.1.12 (gateway, Kubernetes
 driver, OpenShift 4.22, OVN-Kubernetes): smoke run and mock-model Inspect evals pass,
 including Terminal-Bench 2 tasks run through `inspect-harbor` (see
 [Harbor tasks](#harbor-tasks-inspect-harbor)).
@@ -51,7 +51,7 @@ The gateway connection works one of three ways:
 `openshell-k8s.yaml` beside the task file. All keys optional:
 
 ```yaml
-image: python:3.12-slim   # OCI image for the sandbox pod; must be pullable by the nodes
+image: registry.access.redhat.com/ubi9/python-312:latest   # OCI image for the sandbox pod; must be pullable by the nodes
 workdir: /sandbox         # where sample files land; must be writable by the sandbox user
 policy: policy.yaml       # OpenShell policy YAML; converted to the gateway's SandboxPolicy
 gateway: null             # registered gateway name; default is the active gateway

@@ -72,6 +72,13 @@ from ._transport import SdkTransport
 
 __all__ = ["OpenShellK8sConfig", "OpenShellK8sSandboxEnvironment"]
 
+# The gateway rejects argv elements longer than this (verified:
+# INVALID_ARGUMENT "command argument 2 exceeds 32768 byte limit"). APPS-style
+# tasks embed their test cases in the program, so the wrapped `bash -c` script
+# can reach 100 KB; spill those to a file instead.
+_ARGV_LIMIT = 32768
+_SPILL_THRESHOLD = _ARGV_LIMIT - 512
+
 
 def _validate_policy(policy):
     """Eagerly validate a policy path; trust prebuilt messages."""
@@ -316,6 +323,11 @@ class OpenShellK8sSandboxEnvironment(SandboxEnvironment):
         limit = self.transport.max_stdin
         if data is not None and len(data) > limit:
             raise ValueError(f"openshell-k8s sandbox: piped stdin is limited to {limit} bytes")
+        if len(script.encode()) > _SPILL_THRESHOLD:
+            # The gateway caps argv elements at 32 KB; spill to a file.
+            path = f"/tmp/.cmd-{uuid.uuid4().hex[:16]}.sh"
+            await self.write_file(path, script)
+            return await self._exec_raw(["bash", path], input=data, env=env, timeout=timeout)
         return await self._exec_raw(["bash", "-c", script], input=data, env=env, timeout=timeout)
 
     # ---- files -----------------------------------------------------------

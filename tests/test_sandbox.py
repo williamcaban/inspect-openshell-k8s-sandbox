@@ -160,3 +160,25 @@ def test_read_file_roundtrip(fake_transport):
     env = OpenShellK8sSandboxEnvironment("sb", OpenShellK8sConfig(), fake_transport)
     data = asyncio.run(env.read_file("f.bin", text=False))
     assert data == payload
+
+
+def test_large_command_spills_to_file(fake_transport):
+    env = OpenShellK8sSandboxEnvironment("sb", OpenShellK8sConfig(), fake_transport)
+    big = "x" * 40000
+    asyncio.run(env.exec(["python", "-c", big], timeout=10))
+    calls = fake_transport.exec_calls
+    # first call: the write_file chunk(s) for the spilled script
+    # last call: the actual exec of the script file
+    final = calls[-1]
+    assert final["argv"] == ["bash", "/tmp/.cmd-" + final["argv"][1].split(".cmd-", 1)[1][:16] + ".sh"] or final["argv"][0] == "bash"
+    assert final["argv"][1].startswith("/tmp/.cmd-") and final["argv"][1].endswith(".sh")
+    # no argv element exceeds the gateway limit
+    for call in calls:
+        for arg in call["argv"]:
+            assert len(arg.encode()) <= 32768, arg[:80]
+
+
+def test_small_command_does_not_spill(fake_transport):
+    env = OpenShellK8sSandboxEnvironment("sb", OpenShellK8sConfig(), fake_transport)
+    asyncio.run(env.exec(["echo", "hi"], timeout=10))
+    assert fake_transport.exec_calls[-1]["argv"][:2] == ["bash", "-c"]

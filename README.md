@@ -18,7 +18,7 @@ focused, and adds the two config keys the Kubernetes driver needs
 
 ## Status
 
-0.2.1, alpha. Verified against OpenShell 0.1.11 and 0.1.12 (gateway, Kubernetes
+0.2.2, alpha. Verified against OpenShell 0.1.11 and 0.1.12 (gateway, Kubernetes
 driver, OpenShift 4.22, OVN-Kubernetes): smoke run and mock-model Inspect evals pass,
 including Terminal-Bench 2 tasks run through `inspect-harbor` (see
 [Harbor tasks](#harbor-tasks-inspect-harbor)).

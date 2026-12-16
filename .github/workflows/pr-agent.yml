@@ -25,6 +25,7 @@ jobs:
       issues: write
       pull-requests: write
       contents: read
-    uses: interplay-adversarial/.github/.github/workflows/pr-agent.yml@bb13f43d43d75b65569b5a1e1a1ce42c285e2603   # shared workflow, bumped by Dependabot
+    uses: interplay-adversarial/.github/.github/workflows/pr-agent.yml@a83b295532f49ab7f3be6d43c738cd52ccd7c22a   # shared workflow, bumped by Dependabot
     secrets:
-      MAAS_API_KEY: ${{ secrets.MAAS_API_KEY }}
+      ENMAAS_API_KEY: ${{ secrets.ENMAAS_API_KEY }}
+      ENMAAS_API_BASE: ${{ secrets.ENMAAS_API_BASE }}
